@@ -151,13 +151,47 @@
                 </div>
             </div>
 
-            <!-- Global Date Filter for Table View -->
-            <div id="global-filter-container" class="bg-cardBg p-4 rounded-2xl border border-slate-800 shadow-md hidden flex flex-col sm:flex-row gap-4 items-center justify-between">
-                <div class="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+            <!-- Global Year, Month & Date Filter for Table View -->
+            <div id="global-filter-container" class="bg-cardBg p-4 rounded-2xl border border-slate-800 shadow-md hidden flex-col xl:flex-row gap-4 items-stretch xl:items-center justify-between">
+                <div class="flex flex-wrap items-center gap-3 w-full xl:w-auto">
                     <span class="text-sm text-slate-200 font-bold"><i class="fa-solid fa-filter text-blue-400 ml-1"></i> تصفية الجدول العام:</span>
-                    <input type="date" id="global-table-date" onchange="renderRecordsTable()" class="bg-inputBg border border-slate-700 text-sm rounded-xl px-3 py-2 text-slate-200 font-semibold">
-                    <input type="text" id="global-table-search" oninput="renderRecordsTable()" placeholder="بحث باسم الموظف..." class="bg-inputBg border border-slate-700 text-sm rounded-xl px-3 py-2 text-slate-200 font-semibold">
-                    <button onclick="resetTableFilters()" class="text-slate-400 hover:text-white text-xs underline">إلغاء التصفية</button>
+
+                    <div class="flex items-center gap-1.5">
+                        <label for="global-table-year" class="text-xs text-slate-400 font-bold">السنة:</label>
+                        <select id="global-table-year" onchange="renderRecordsTable()" class="bg-inputBg border border-slate-700 text-sm rounded-xl px-3 py-2 text-slate-200 font-bold focus:outline-none focus:border-blue-500">
+                            <option value="">كل السنوات</option>
+                        </select>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                        <label for="global-table-month" class="text-xs text-slate-400 font-bold">الشهر:</label>
+                        <select id="global-table-month" onchange="renderRecordsTable()" class="bg-inputBg border border-slate-700 text-sm rounded-xl px-3 py-2 text-slate-200 font-bold focus:outline-none focus:border-blue-500">
+                            <option value="">كل الأشهر</option>
+                            <option value="01">01 - كانون الثاني (يناير)</option>
+                            <option value="02">02 - شباط (فبراير)</option>
+                            <option value="03">03 - آذار (مارس)</option>
+                            <option value="04">04 - نيسان (أبريل)</option>
+                            <option value="05">05 - أيار (مايو)</option>
+                            <option value="06">06 - حزيران (يونيو)</option>
+                            <option value="07">07 - تموز (يوليو)</option>
+                            <option value="08">08 - آب (أغسطس)</option>
+                            <option value="09">09 - أيلول (سبتمبر)</option>
+                            <option value="10">10 - تشرين الأول (أكتوبر)</option>
+                            <option value="11">11 - تشرين الثاني (نوفمبر)</option>
+                            <option value="12">12 - كانون الأول (ديسمبر)</option>
+                        </select>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                        <label for="global-table-date" class="text-xs text-slate-400 font-bold">التاريخ:</label>
+                        <input type="date" id="global-table-date" onchange="renderRecordsTable()" class="bg-inputBg border border-slate-700 text-sm rounded-xl px-3 py-2 text-slate-200 font-semibold focus:outline-none focus:border-blue-500">
+                    </div>
+
+                    <input type="text" id="global-table-search" oninput="renderRecordsTable()" placeholder="بحث باسم الموظف..." class="bg-inputBg border border-slate-700 text-sm rounded-xl px-3 py-2 text-slate-200 font-semibold focus:outline-none focus:border-blue-500">
+
+                    <button onclick="resetTableFilters()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white px-3 py-2 rounded-xl text-xs font-bold transition">
+                        <i class="fa-solid fa-rotate-left ml-1"></i> إلغاء التصفية
+                    </button>
                 </div>
                 <div class="text-xs text-slate-400">
                     مرتب من الأقدم في البداية إلى الأحدث في الأخير
@@ -434,6 +468,21 @@
             return formatLocalDate(dt);
         }
 
+        // آخر يوم في الشهر الخاص بتاريخ معين (YYYY-MM-DD)
+        function getEndOfMonthDateStr(dateStr) {
+            const dt = parseLocalDate(dateStr);
+            if (!dt) return dateStr;
+            const endOfMonth = new Date(dt.getFullYear(), dt.getMonth() + 1, 0);
+            return formatLocalDate(endOfMonth);
+        }
+
+        // حساب حد نهاية الإجازة المفتوحة: نهاية شهر بدء الإجازة (ومقيد باليوم الحالي إذا لم ينتهِ الشهر بعد)
+        function getOpenLeaveMonthCapDate(startDateStr, todayStr) {
+            const monthEnd = getEndOfMonthDateStr(startDateStr);
+            if (!todayStr) return monthEnd;
+            return todayStr < monthEnd ? todayStr : monthEnd;
+        }
+
         function calculateDaysBetween(startDateStr, endDateStr) {
             const start = parseLocalDate(startDateStr);
             const end = parseLocalDate(endDateStr);
@@ -442,7 +491,7 @@
             return Math.max(1, diffDays);
         }
 
-        // توسيع الإجازة المفتوحة لتظهر يومياً من تاريخ بدئها لحين تسجيل "عودة من الإجازة"
+        // توسيع الإجازة المفتوحة لتنتهي بأحد الشرطين: انتهاء الشهر أو تسجيل "عودة من الإجازة"
         function getExpandedRecords(rawRecords) {
             const todayStr = formatLocalDate(new Date());
             const sortedRaw = [...rawRecords].sort(compareRecordsOldestFirst);
@@ -459,20 +508,20 @@
                 const empList = byEmployee[empName];
                 let activeOpenLeave = null;
 
-                const flushOpenLeave = (endDateStr, inclusiveEnd) => {
+                const flushOpenLeave = (endDateStr) => {
                     if (!activeOpenLeave) return;
+                    const monthCap = getOpenLeaveMonthCapDate(activeOpenLeave.startDate, todayStr);
+                    const effectiveEndStr = endDateStr && endDateStr < monthCap ? endDateStr : monthCap;
+
                     const startDt = parseLocalDate(activeOpenLeave.startDate);
-                    const endDt = parseLocalDate(endDateStr);
-                    if (!startDt || !endDt) {
+                    const endDt = parseLocalDate(effectiveEndStr);
+                    if (!startDt || !endDt || endDt < startDt) {
                         activeOpenLeave = null;
                         return;
                     }
 
                     const cursor = new Date(startDt.getFullYear(), startDt.getMonth(), startDt.getDate());
                     const finalDt = new Date(endDt.getFullYear(), endDt.getMonth(), endDt.getDate());
-                    if (!inclusiveEnd) {
-                        finalDt.setDate(finalDt.getDate() - 1);
-                    }
 
                     let dayCounter = 1;
                     while (cursor <= finalDt) {
@@ -488,6 +537,7 @@
                             status: 'إجازة مفتوحة',
                             leaveDayNumber: dayCounter,
                             leaveStartDate: activeOpenLeave.startDate,
+                            leaveEndDate: effectiveEndStr,
                             isGeneratedContinuation: !isOriginalDay,
                             sortOrder: isOriginalDay ? 0 : 1
                         });
@@ -502,7 +552,7 @@
                     if (rec.status === 'إجازة مفتوحة') {
                         if (activeOpenLeave) {
                             const prevDay = addDaysToDateStr(rec.date, -1);
-                            flushOpenLeave(prevDay >= activeOpenLeave.startDate ? prevDay : activeOpenLeave.startDate, true);
+                            flushOpenLeave(prevDay >= activeOpenLeave.startDate ? prevDay : activeOpenLeave.startDate);
                         }
                         activeOpenLeave = {
                             sourceRecord: rec,
@@ -512,7 +562,7 @@
                         if (activeOpenLeave) {
                             const dayBeforeReturn = addDaysToDateStr(rec.date, -1);
                             if (dayBeforeReturn >= activeOpenLeave.startDate) {
-                                flushOpenLeave(dayBeforeReturn, true);
+                                flushOpenLeave(dayBeforeReturn);
                             } else {
                                 activeOpenLeave = null;
                             }
@@ -534,12 +584,52 @@
                 });
 
                 if (activeOpenLeave) {
-                    const targetEnd = todayStr >= activeOpenLeave.startDate ? todayStr : activeOpenLeave.startDate;
-                    flushOpenLeave(targetEnd, true);
+                    const monthCap = getOpenLeaveMonthCapDate(activeOpenLeave.startDate, todayStr);
+                    flushOpenLeave(monthCap);
                 }
             });
 
             return expanded.sort(compareRecordsOldestFirst);
+        }
+
+        // تحديث قائمة السنوات المتاحة في فلتر الجدول العام
+        function populateTableYearsDropdown(expandedRecords) {
+            const yearSelect = document.getElementById('global-table-year');
+            if (!yearSelect) return;
+
+            const currentSelected = yearSelect.value;
+            const yearsSet = new Set();
+            const currentYear = String(new Date().getFullYear());
+            yearsSet.add(currentYear);
+
+            expandedRecords.forEach(r => {
+                if (r.date && r.date.length >= 4) {
+                    yearsSet.add(r.date.substring(0, 4));
+                }
+            });
+
+            const sortedYears = Array.from(yearsSet).sort((a, b) => b.localeCompare(a));
+
+            yearSelect.innerHTML = `<option value="">كل السنوات</option>`;
+            sortedYears.forEach(yr => {
+                const opt = document.createElement('option');
+                opt.value = yr;
+                opt.textContent = yr;
+                yearSelect.appendChild(opt);
+            });
+
+            if (currentSelected && sortedYears.includes(currentSelected)) {
+                yearSelect.value = currentSelected;
+            } else {
+                yearSelect.value = '';
+            }
+        }
+
+        function getMonthLabel(monthCode) {
+            const monthSelect = document.getElementById('global-table-month');
+            if (!monthSelect || !monthCode) return '';
+            const opt = Array.from(monthSelect.options).find(o => o.value === monthCode);
+            return opt ? opt.textContent : monthCode;
         }
 
         document.addEventListener('DOMContentLoaded', () => {
@@ -692,6 +782,9 @@
                         <option value="عقوبة" ${prefillStatus === 'عقوبة' ? 'selected' : ''}>عقوبة</option>
                     </select>
                 </div>
+                <div class="open-leave-note ${prefillStatus === 'إجازة مفتوحة' ? '' : 'hidden'} text-xs text-amber-300 bg-amber-500/10 border border-amber-500/25 px-3 py-2 rounded-xl">
+                    <i class="fa-solid fa-circle-info ml-1"></i> تنتهي الإجازة المفتوحة بانتهاء الشهر أو بتسجيل «عودة من الإجازة».
+                </div>
                 <div class="penalty-box hidden grid grid-cols-2 gap-2.5">
                     <div>
                         <label class="text-xs text-slate-400 block mb-1 font-semibold">رقم العقوبة</label>
@@ -729,7 +822,7 @@
                 db.ref('records/' + recordId).set(newRec);
             }
             refreshRecordsDisplay();
-            const daysMsg = statusInfo.isOnLeave ? ` (مدة الإجازة المفتوحة: ${statusInfo.days} يوم)` : '';
+            const daysMsg = statusInfo.isOnLeave ? ` (مدة الإجازة المفتوحة المحتسبة: ${statusInfo.days} يوم)` : '';
             alert(`تم تسجيل (عودة من الإجازة) للموظف ${empName} بتاريخ ${today}${daysMsg} وأصبح مباشراً في العمل.`);
         }
 
@@ -773,10 +866,20 @@
         function onStatusChange(selectEl) {
             const parent = selectEl.closest('div.space-y-3');
             const penaltyBox = parent.querySelector('.penalty-box');
+            const openLeaveNote = parent.querySelector('.open-leave-note');
+
             if (selectEl.value === 'عقوبة') {
                 penaltyBox.classList.remove('hidden');
             } else {
                 penaltyBox.classList.add('hidden');
+            }
+
+            if (openLeaveNote) {
+                if (selectEl.value === 'إجازة مفتوحة') {
+                    openLeaveNote.classList.remove('hidden');
+                } else {
+                    openLeaveNote.classList.add('hidden');
+                }
             }
         }
 
@@ -855,6 +958,8 @@
         }
 
         function resetTableFilters() {
+            document.getElementById('global-table-year').value = '';
+            document.getElementById('global-table-month').value = '';
             document.getElementById('global-table-date').value = '';
             document.getElementById('global-table-search').value = '';
             renderRecordsTable();
@@ -875,48 +980,86 @@
             }
         }
 
+        // تحديد حالة الموظف الحالية بناءً على انتهاء الإجازة المفتوحة بانتهاء الشهر أو بالعودة من الإجازة
         function getEmployeeCurrentStatus(empName, allRecords) {
+            const todayStr = formatLocalDate(new Date());
             const chronological = [...allRecords]
                 .filter(r => r.name === empName)
                 .sort(compareRecordsOldestFirst);
 
-            let isOnOpenLeave = false;
-            let leaveStartDate = null;
+            let openLeaveStart = null;
             let lastCompletedLeave = null;
 
             chronological.forEach(r => {
                 if (r.status === 'إجازة مفتوحة') {
-                    isOnOpenLeave = true;
-                    leaveStartDate = r.date;
-                } else if (r.status === 'عودة من الإجازة') {
-                    if (isOnOpenLeave && leaveStartDate) {
-                        lastCompletedLeave = {
-                            startDate: leaveStartDate,
-                            endDate: r.date,
-                            days: calculateDaysBetween(leaveStartDate, r.date)
-                        };
+                    if (openLeaveStart) {
+                        const monthEnd = getEndOfMonthDateStr(openLeaveStart);
+                        const prevDay = addDaysToDateStr(r.date, -1);
+                        const endDt = prevDay < monthEnd ? prevDay : monthEnd;
+                        if (endDt >= openLeaveStart) {
+                            lastCompletedLeave = {
+                                startDate: openLeaveStart,
+                                endDate: endDt,
+                                days: calculateDaysBetween(openLeaveStart, endDt),
+                                endedByMonthEnd: endDt === monthEnd && prevDay >= monthEnd
+                            };
+                        }
                     }
-                    isOnOpenLeave = false;
-                    leaveStartDate = null;
+                    openLeaveStart = r.date;
+                } else if (r.status === 'عودة من الإجازة') {
+                    if (openLeaveStart) {
+                        const monthEnd = getEndOfMonthDateStr(openLeaveStart);
+                        const dayBeforeReturn = addDaysToDateStr(r.date, -1);
+                        if (r.date <= monthEnd) {
+                            if (dayBeforeReturn >= openLeaveStart) {
+                                lastCompletedLeave = {
+                                    startDate: openLeaveStart,
+                                    endDate: dayBeforeReturn,
+                                    days: calculateDaysBetween(openLeaveStart, dayBeforeReturn),
+                                    endedByMonthEnd: false
+                                };
+                            }
+                        } else {
+                            lastCompletedLeave = {
+                                startDate: openLeaveStart,
+                                endDate: monthEnd,
+                                days: calculateDaysBetween(openLeaveStart, monthEnd),
+                                endedByMonthEnd: true
+                            };
+                        }
+                    }
+                    openLeaveStart = null;
                 }
             });
 
-            if (isOnOpenLeave && leaveStartDate) {
-                const todayStr = formatLocalDate(new Date());
-                const diffDays = calculateDaysBetween(leaveStartDate, todayStr);
-                return {
-                    isOnLeave: true,
-                    status: 'مجاز حالياً',
-                    since: leaveStartDate,
-                    days: diffDays,
-                    lastCompletedLeave
-                };
+            if (openLeaveStart) {
+                const monthEnd = getEndOfMonthDateStr(openLeaveStart);
+                if (todayStr > monthEnd) {
+                    lastCompletedLeave = {
+                        startDate: openLeaveStart,
+                        endDate: monthEnd,
+                        days: calculateDaysBetween(openLeaveStart, monthEnd),
+                        endedByMonthEnd: true
+                    };
+                    openLeaveStart = null;
+                } else {
+                    const diffDays = calculateDaysBetween(openLeaveStart, todayStr);
+                    return {
+                        isOnLeave: true,
+                        status: 'مجاز حالياً',
+                        since: openLeaveStart,
+                        monthEnd,
+                        days: diffDays,
+                        lastCompletedLeave
+                    };
+                }
             }
 
             return {
                 isOnLeave: false,
                 status: 'مباشر في العمل',
                 since: null,
+                monthEnd: null,
                 days: 0,
                 lastCompletedLeave
             };
@@ -943,7 +1086,6 @@
             };
         }
 
-        // دالة حساب ملخص الإحصائيات لكل موظف (أيام الغياب، أيام الإجازات، ومبلغ العقوبات)
         function calculateEmployeeCardSummary(empExpandedRecords) {
             let absenceDays = 0;
             let leaveDays = 0;
@@ -988,12 +1130,27 @@
         function renderRecordsTable() {
             const tbody = document.getElementById('records-table-body');
             const countBadge = document.getElementById('table-records-count');
-            const filterDate = document.getElementById('global-table-date').value;
+            const allExpanded = getExpandedRecords(records);
+
+            populateTableYearsDropdown(allExpanded);
+
+            const filterYear = document.getElementById('global-table-year')?.value || '';
+            const filterMonth = document.getElementById('global-table-month')?.value || '';
+            const filterDate = document.getElementById('global-table-date')?.value || '';
             const searchQuery = (document.getElementById('global-table-search')?.value || '').trim().toLowerCase();
 
             tbody.innerHTML = '';
 
-            let filteredRecords = getExpandedRecords(records);
+            let filteredRecords = allExpanded;
+            if (filterYear) {
+                filteredRecords = filteredRecords.filter(r => (r.date || '').startsWith(filterYear + '-'));
+            }
+            if (filterMonth) {
+                filteredRecords = filteredRecords.filter(r => {
+                    const parts = (r.date || '').split('-');
+                    return parts.length >= 2 && parts[1] === filterMonth;
+                });
+            }
             if (filterDate) {
                 filteredRecords = filteredRecords.filter(r => r.date === filterDate);
             }
@@ -1018,7 +1175,7 @@
                 const statusLabel = formatDisplayRecordStatus(rec);
 
                 const actionButtonsHtml = rec.isGeneratedContinuation
-                    ? `<span class="text-xs text-slate-400">متابعة تلقائية (منذ ${rec.leaveStartDate})</span>`
+                    ? `<span class="text-xs text-slate-400">متابعة تلقائية (تنتهي بنهاية الشهر أو العودة)</span>`
                     : `
                         <button onclick="printSingleRecord(${rec.id}, '${rec.date}', ${rec.leaveDayNumber || 1}, '${rec.status}')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold" title="طباعة"><i class="fa-solid fa-print"></i></button>
                         ${allowEdit ? `<button onclick="openEditModal(${rec.id})" class="bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold" title="تعديل"><i class="fa-solid fa-pen"></i></button>` : ''}
@@ -1110,7 +1267,6 @@
 
                 empRecords.sort(compareRecordsOldestFirst);
 
-                // حساب ملخص أيام الغياب وأيام الإجازات ومبلغ العقوبات (مرتبطة بالسجلات المعروضة/المفلترة للكارت)
                 const cardSummary = calculateEmployeeCardSummary(empRecords);
                 const formattedPenaltyTotal = cardSummary.totalPenaltyAmount.toLocaleString('ar-IQ');
                 const isFiltered = Boolean(dateFilter || monthFilter);
@@ -1156,7 +1312,7 @@
                 let returnActionBtn = '';
 
                 if (currentEmpStatus.isOnLeave) {
-                    liveStatusBadge = `<span class="bg-amber-500/20 text-amber-400 border border-amber-500/30 px-2.5 py-1 rounded-xl text-xs font-bold animate-pulse" title="إجازة مفتوحة منذ: ${currentEmpStatus.since}"><i class="fa-solid fa-umbrella-beach ml-1"></i> مجاز (${currentEmpStatus.days} يوم - منذ ${currentEmpStatus.since})</span>`;
+                    liveStatusBadge = `<span class="bg-amber-500/20 text-amber-400 border border-amber-500/30 px-2.5 py-1 rounded-xl text-xs font-bold animate-pulse" title="إجازة مفتوحة منذ: ${currentEmpStatus.since} وتنتهي بانتهاء الشهر (${currentEmpStatus.monthEnd}) أو بالعودة"><i class="fa-solid fa-umbrella-beach ml-1"></i> مجاز (${currentEmpStatus.days} يوم - تنتهي ${currentEmpStatus.monthEnd})</span>`;
                     if (allowEdit) {
                         returnActionBtn = `<button onclick="quickReturnFromLeave('${emp.replace(/'/g, "\\'")}')" class="bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-xl text-xs font-bold transition" title="تسجيل عودة من الإجازة"><i class="fa-solid fa-right-to-bracket ml-1"></i> العودة من الإجازة</button>`;
                     }
@@ -1165,7 +1321,8 @@
                 let infoBannersHtml = '';
                 if (!currentEmpStatus.isOnLeave && currentEmpStatus.lastCompletedLeave) {
                     const l = currentEmpStatus.lastCompletedLeave;
-                    infoBannersHtml += `<div class="text-xs text-slate-400 bg-slate-900/50 border border-slate-800/80 px-3 py-2 rounded-xl">آخر إجازة مفتوحة: من <strong class="text-slate-200">${l.startDate}</strong> إلى <strong class="text-slate-200">${l.endDate}</strong> (المدة: <strong class="text-emerald-400">${l.days} يوم</strong>)</div>`;
+                    const endReason = l.endedByMonthEnd ? 'بانتهاء الشهر' : 'بالعودة من الإجازة';
+                    infoBannersHtml += `<div class="text-xs text-slate-400 bg-slate-900/50 border border-slate-800/80 px-3 py-2 rounded-xl">آخر إجازة مفتوحة: من <strong class="text-slate-200">${l.startDate}</strong> إلى <strong class="text-slate-200">${l.endDate}</strong> (${endReason} - المدة: <strong class="text-emerald-400">${l.days} يوم</strong>)</div>`;
                 }
 
                 if (penaltySummary.count > 0 && penaltySummary.lastPenalty) {
@@ -1220,7 +1377,6 @@
                             ${isFiltered ? `<button onclick="document.getElementById('filter-date-${CSS.escape(emp)}').value=''; document.getElementById('filter-month-${CSS.escape(emp)}').value=''; renderEmployeeCards();" class="text-[11px] text-blue-400 hover:text-blue-300 underline font-semibold">عرض الكل</button>` : ''}
                         </div>
                         <div class="grid grid-cols-3 gap-2 text-center">
-                            <!-- أيام الغياب -->
                             <div class="bg-red-500/10 border border-red-500/25 rounded-2xl p-2.5 flex flex-col items-center justify-center">
                                 <span class="text-[11px] sm:text-xs text-red-300/90 font-semibold flex items-center gap-1">
                                     <i class="fa-solid fa-user-xmark text-red-400"></i> أيام الغياب
@@ -1230,7 +1386,6 @@
                                 </span>
                             </div>
 
-                            <!-- أيام الإجازات -->
                             <div class="bg-sky-500/10 border border-sky-500/25 rounded-2xl p-2.5 flex flex-col items-center justify-center">
                                 <span class="text-[11px] sm:text-xs text-sky-300/90 font-semibold flex items-center gap-1">
                                     <i class="fa-solid fa-calendar-check text-sky-400"></i> أيام الإجازات
@@ -1240,7 +1395,6 @@
                                 </span>
                             </div>
 
-                            <!-- مبلغ العقوبات -->
                             <div class="bg-orange-500/10 border border-orange-500/25 rounded-2xl p-2.5 flex flex-col items-center justify-center">
                                 <span class="text-[11px] sm:text-xs text-orange-300/90 font-semibold flex items-center gap-1">
                                     <i class="fa-solid fa-coins text-orange-400"></i> مبلغ العقوبات
@@ -1371,14 +1525,42 @@
         }
 
         function printAllRecords() {
+            const filterYear = document.getElementById('global-table-year')?.value || '';
+            const filterMonth = document.getElementById('global-table-month')?.value || '';
             const filterDate = document.getElementById('global-table-date')?.value || '';
+            const searchQuery = (document.getElementById('global-table-search')?.value || '').trim().toLowerCase();
             let targetRecords = getExpandedRecords(records);
 
-            if (isTableView && filterDate) {
-                targetRecords = targetRecords.filter(r => r.date === filterDate);
+            if (isTableView) {
+                if (filterYear) {
+                    targetRecords = targetRecords.filter(r => (r.date || '').startsWith(filterYear + '-'));
+                }
+                if (filterMonth) {
+                    targetRecords = targetRecords.filter(r => {
+                        const parts = (r.date || '').split('-');
+                        return parts.length >= 2 && parts[1] === filterMonth;
+                    });
+                }
+                if (filterDate) {
+                    targetRecords = targetRecords.filter(r => r.date === filterDate);
+                }
+                if (searchQuery) {
+                    targetRecords = targetRecords.filter(r => (r.name || '').toLowerCase().includes(searchQuery));
+                }
             }
 
             targetRecords.sort(compareRecordsOldestFirst);
+
+            let subtitleParts = [];
+            if (isTableView) {
+                if (filterYear) subtitleParts.push('السنة: ' + filterYear);
+                if (filterMonth) subtitleParts.push('الشهر: ' + getMonthLabel(filterMonth));
+                if (filterDate) subtitleParts.push('التاريخ المحدد: ' + filterDate);
+                if (searchQuery) subtitleParts.push('بحث: ' + searchQuery);
+            }
+            const subtitleText = subtitleParts.length > 0
+                ? subtitleParts.join(' | ')
+                : 'التقرير الشامل لكافة السجلات (من الأقدم إلى الأحدث)';
 
             const printWindow = window.open('', '_blank', 'height=600,width=800');
             if (!printWindow) {
@@ -1411,7 +1593,7 @@
                 </head>
                 <body>
                     <h2>نظام الحضور والغياب لمعامل القالب - تقرير السجلات</h2>
-                    <p>${filterDate ? 'التاريخ المحدد: ' + filterDate : 'التقرير الشامل لكافة السجلات (من الأقدم إلى الأحدث)'}</p>
+                    <p>${subtitleText}</p>
                     <table>
                         <thead>
                             <tr>
