@@ -113,6 +113,7 @@
 
         <!-- TAB 2: RECORDS -->
         <section id="tab-records" class="w-full max-w-6xl hidden space-y-6 my-2">
+            <!-- Top Header & View Switcher -->
             <div class="bg-cardBg p-6 rounded-2xl border border-slate-800 shadow-xl flex flex-col md:flex-row gap-4 items-center justify-between">
                 <div>
                     <h2 class="text-xl sm:text-2xl font-bold">سجلات العاملين (بطاقات الموظفين وجداول العرض)</h2>
@@ -120,12 +121,58 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2.5">
-                    <button onclick="toggleViewMode()" id="view-mode-btn" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-4 py-3 rounded-xl text-sm font-bold transition flex items-center gap-2">
-                        <i class="fa-solid fa-table"></i> عرض كجدول شامل
-                    </button>
-                    <button onclick="printAllRecords()" class="bg-blue-600 hover:bg-blue-500 px-5 py-3 rounded-xl text-sm font-bold transition flex items-center gap-2 shadow-lg shadow-blue-600/20">
+                    <!-- أزرار التبديل الواضحة في الأعلى: عرض ككارت / عرض كجدول عام -->
+                    <div class="bg-slate-900/90 p-1.5 rounded-2xl border border-slate-700/80 flex items-center gap-1.5">
+                        <button onclick="setViewMode('cards')" id="btn-view-cards" class="px-4 py-2.5 rounded-xl text-sm font-bold transition flex items-center gap-2 bg-blue-600 text-white shadow-md">
+                            <i class="fa-solid fa-id-card"></i> عرض ككارت
+                        </button>
+                        <button onclick="setViewMode('table')" id="btn-view-table" class="px-4 py-2.5 rounded-xl text-sm font-bold transition flex items-center gap-2 text-slate-300 hover:text-white hover:bg-slate-800">
+                            <i class="fa-solid fa-table"></i> عرض كجدول عام
+                        </button>
+                    </div>
+
+                    <button onclick="printAllRecords()" class="bg-emerald-600 hover:bg-emerald-500 px-5 py-3 rounded-xl text-sm font-bold transition flex items-center gap-2 shadow-lg shadow-emerald-600/20">
                         <i class="fa-solid fa-print"></i> طباعة التقرير
                     </button>
+                </div>
+            </div>
+
+            <!-- قسم حركات اليوم (عقوبة / إجازة / غياب) لكل الموجودين -->
+            <div class="bg-cardBg border border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+                <div class="p-4 sm:p-5 border-b border-slate-800 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-gradient-to-l from-blue-900/20 via-slate-900/70 to-slate-900/90">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-blue-600/20 border border-blue-500/30 text-blue-400 flex items-center justify-center text-lg">
+                            <i class="fa-solid fa-calendar-day"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-base sm:text-lg text-slate-100 flex items-center gap-2">
+                                حركات اليوم لجميع الموظفين (عقوبة / إجازة / غياب)
+                            </h3>
+                            <p class="text-xs text-slate-400 mt-0.5">يعرض كافة الحركات المسجلة أو المستمرة في التاريخ المحدد</p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
+                        <div class="flex items-center gap-2 bg-slate-900 border border-slate-700 px-3 py-1.5 rounded-xl">
+                            <label for="today-movements-date" class="text-xs text-slate-400 font-bold">التاريخ:</label>
+                            <input type="date" id="today-movements-date" onchange="renderTodayMovements()" class="bg-transparent text-xs sm:text-sm text-slate-100 font-bold focus:outline-none cursor-pointer">
+                        </div>
+                        <button onclick="resetTodayMovementsDate()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white px-3 py-2 rounded-xl text-xs font-bold transition" title="العودة لتاريخ اليوم">
+                            اليوم
+                        </button>
+                        <span id="today-movements-count" class="bg-blue-600/20 border border-blue-500/30 text-blue-300 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold">
+                            العدد: 0
+                        </span>
+                    </div>
+                </div>
+
+                <!-- شريط ملخص سريع لحركات اليوم -->
+                <div id="today-movements-summary" class="px-4 py-2.5 bg-slate-900/40 border-b border-slate-800/80 flex flex-wrap items-center gap-3 text-xs font-bold">
+                    <!-- يمتلئ تلقائياً -->
+                </div>
+
+                <div id="today-movements-list" class="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    <!-- حركات اليوم لكل الموظفين تظهر هنا -->
                 </div>
             </div>
 
@@ -206,7 +253,7 @@
             <!-- Table View -->
             <div id="records-table-container" class="bg-cardBg border border-slate-800 rounded-2xl shadow-xl overflow-hidden hidden">
                 <div class="p-4 border-b border-slate-800 flex justify-between items-center bg-slate-900/50">
-                    <h3 class="font-bold text-sm sm:text-base text-slate-200"><i class="fa-solid fa-table-list text-blue-400 ml-1.5"></i> جدول موقف الحركات والغياب</h3>
+                    <h3 class="font-bold text-sm sm:text-base text-slate-200"><i class="fa-solid fa-table-list text-blue-400 ml-1.5"></i> جدول موقف الحركات والغياب العام</h3>
                     <span id="table-records-count" class="text-xs sm:text-sm bg-slate-800 text-slate-300 px-3 py-1.5 rounded-xl font-bold">عدد السجلات: 0</span>
                 </div>
                 <div class="overflow-x-auto">
@@ -468,7 +515,6 @@
             return formatLocalDate(dt);
         }
 
-        // آخر يوم في الشهر الخاص بتاريخ معين (YYYY-MM-DD)
         function getEndOfMonthDateStr(dateStr) {
             const dt = parseLocalDate(dateStr);
             if (!dt) return dateStr;
@@ -476,7 +522,6 @@
             return formatLocalDate(endOfMonth);
         }
 
-        // حساب حد نهاية الإجازة المفتوحة: نهاية شهر بدء الإجازة (ومقيد باليوم الحالي إذا لم ينتهِ الشهر بعد)
         function getOpenLeaveMonthCapDate(startDateStr, todayStr) {
             const monthEnd = getEndOfMonthDateStr(startDateStr);
             if (!todayStr) return monthEnd;
@@ -592,7 +637,6 @@
             return expanded.sort(compareRecordsOldestFirst);
         }
 
-        // تحديث قائمة السنوات المتاحة في فلتر الجدول العام
         function populateTableYearsDropdown(expandedRecords) {
             const yearSelect = document.getElementById('global-table-year');
             if (!yearSelect) return;
@@ -635,6 +679,10 @@
         document.addEventListener('DOMContentLoaded', () => {
             const today = formatLocalDate(new Date());
             document.getElementById('input-date').value = today;
+            const todayMovementsInput = document.getElementById('today-movements-date');
+            if (todayMovementsInput) {
+                todayMovementsInput.value = today;
+            }
 
             if (db) {
                 db.ref('employees').on('value', (snapshot) => {
@@ -932,29 +980,128 @@
             }
         }
 
-        function toggleViewMode() {
-            isTableView = !isTableView;
+        // دالة تحديد وضع العرض (كارت أو جدول عام)
+        function setViewMode(mode) {
+            isTableView = (mode === 'table');
             const gridView = document.getElementById('records-grid');
             const cardsSearchContainer = document.getElementById('cards-search-container');
             const tableView = document.getElementById('records-table-container');
             const filterContainer = document.getElementById('global-filter-container');
-            const btn = document.getElementById('view-mode-btn');
+
+            const btnCards = document.getElementById('btn-view-cards');
+            const btnTable = document.getElementById('btn-view-table');
 
             if (isTableView) {
                 gridView.classList.add('hidden');
                 cardsSearchContainer.classList.add('hidden');
                 tableView.classList.remove('hidden');
                 filterContainer.classList.remove('hidden');
-                btn.innerHTML = `<i class="fa-solid fa-id-card"></i> عرض كبطاقات`;
+
+                btnTable.className = "px-4 py-2.5 rounded-xl text-sm font-bold transition flex items-center gap-2 bg-blue-600 text-white shadow-md";
+                btnCards.className = "px-4 py-2.5 rounded-xl text-sm font-bold transition flex items-center gap-2 text-slate-300 hover:text-white hover:bg-slate-800";
+
                 renderRecordsTable();
             } else {
                 gridView.classList.remove('hidden');
                 cardsSearchContainer.classList.remove('hidden');
                 tableView.classList.add('hidden');
                 filterContainer.classList.add('hidden');
-                btn.innerHTML = `<i class="fa-solid fa-table"></i> عرض كجدول شامل`;
+
+                btnCards.className = "px-4 py-2.5 rounded-xl text-sm font-bold transition flex items-center gap-2 bg-blue-600 text-white shadow-md";
+                btnTable.className = "px-4 py-2.5 rounded-xl text-sm font-bold transition flex items-center gap-2 text-slate-300 hover:text-white hover:bg-slate-800";
+
                 renderEmployeeCards();
             }
+        }
+
+        function resetTodayMovementsDate() {
+            const input = document.getElementById('today-movements-date');
+            if (input) {
+                input.value = formatLocalDate(new Date());
+                renderTodayMovements();
+            }
+        }
+
+        // عرض حركات اليوم (عقوبة أو إجازة أو غياب) لكل الموجودين
+        function renderTodayMovements() {
+            const listContainer = document.getElementById('today-movements-list');
+            const countBadge = document.getElementById('today-movements-count');
+            const summaryBar = document.getElementById('today-movements-summary');
+            const dateInput = document.getElementById('today-movements-date');
+
+            if (!listContainer || !dateInput) return;
+
+            const targetDate = dateInput.value || formatLocalDate(new Date());
+            const allExpanded = getExpandedRecords(records);
+
+            // تصفية الحركات الخاصة بهذا اليوم (عقوبة، إجازة، إجازة مفتوحة، غياب)
+            const allowedStatuses = ['عقوبة', 'إجازة', 'إجازة مفتوحة', 'غياب'];
+            const dayRecords = allExpanded
+                .filter(r => r.date === targetDate && allowedStatuses.includes(r.status))
+                .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'));
+
+            const penaltyCount = dayRecords.filter(r => r.status === 'عقوبة').length;
+            const leaveCount = dayRecords.filter(r => r.status === 'إجازة' || r.status === 'إجازة مفتوحة').length;
+            const absenceCount = dayRecords.filter(r => r.status === 'غياب').length;
+
+            if (countBadge) {
+                countBadge.innerText = `العدد: ${dayRecords.length}`;
+            }
+
+            if (summaryBar) {
+                summaryBar.innerHTML = `
+                    <span class="text-slate-400"><i class="fa-solid fa-chart-pie text-blue-400 ml-1"></i> إحصائية يوم (${targetDate}):</span>
+                    <span class="bg-sky-500/15 text-sky-300 border border-sky-500/30 px-2.5 py-1 rounded-lg">إجازات: ${leaveCount}</span>
+                    <span class="bg-red-500/15 text-red-400 border border-red-500/30 px-2.5 py-1 rounded-lg">غياب: ${absenceCount}</span>
+                    <span class="bg-orange-500/15 text-orange-300 border border-orange-500/30 px-2.5 py-1 rounded-lg">عقوبات: ${penaltyCount}</span>
+                `;
+            }
+
+            listContainer.innerHTML = '';
+
+            if (dayRecords.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="col-span-full text-center py-6 text-slate-400 text-sm font-semibold bg-slate-900/40 rounded-xl border border-slate-800/80">
+                        <i class="fa-solid fa-circle-check text-emerald-400 ml-1.5"></i> لا توجد حركات (عقوبة أو إجازة أو غياب) مسجلة بتاريخ ${targetDate}
+                    </div>
+                `;
+                return;
+            }
+
+            dayRecords.forEach(rec => {
+                const badgeColor = getStatusBadgeStyle(rec.status);
+                const statusLabel = formatDisplayRecordStatus(rec);
+
+                let extraInfo = '';
+                if (rec.status === 'عقوبة') {
+                    const details = [];
+                    if (rec.penalty) details.push(`رقم: ${rec.penalty}`);
+                    if (rec.penaltyAmount !== undefined && rec.penaltyAmount !== null && String(rec.penaltyAmount).trim() !== '') {
+                        details.push(`المبلغ: ${formatAmount(rec.penaltyAmount)}`);
+                    }
+                    if (details.length > 0) {
+                        extraInfo = `<div class="text-xs text-orange-300 mt-1.5 font-semibold">${details.join(' | ')}</div>`;
+                    }
+                } else if (rec.status === 'إجازة مفتوحة') {
+                    extraInfo = `<div class="text-xs text-amber-300/90 mt-1.5 font-semibold">مستمرة منذ ${rec.leaveStartDate || rec.date}</div>`;
+                }
+
+                const itemCard = document.createElement('div');
+                itemCard.className = "bg-slate-900/80 border border-slate-800 hover:border-slate-700 rounded-2xl p-3.5 flex items-center justify-between gap-3 transition shadow-sm";
+                itemCard.innerHTML = `
+                    <div class="min-w-0">
+                        <div class="font-bold text-slate-100 text-sm sm:text-base truncate flex items-center gap-2">
+                            <i class="fa-solid fa-user text-blue-400 text-xs"></i>
+                            <span>${rec.name}</span>
+                        </div>
+                        ${extraInfo}
+                    </div>
+                    <span class="px-3 py-1.5 rounded-xl border text-xs font-bold shrink-0 ${badgeColor}">
+                        ${statusLabel}
+                    </span>
+                `;
+                listContainer.appendChild(itemCard);
+            });
         }
 
         function resetTableFilters() {
@@ -973,6 +1120,7 @@
         }
 
         function refreshRecordsDisplay() {
+            renderTodayMovements();
             if (isTableView) {
                 renderRecordsTable();
             } else {
@@ -980,7 +1128,6 @@
             }
         }
 
-        // تحديد حالة الموظف الحالية بناءً على انتهاء الإجازة المفتوحة بانتهاء الشهر أو بالعودة من الإجازة
         function getEmployeeCurrentStatus(empName, allRecords) {
             const todayStr = formatLocalDate(new Date());
             const chronological = [...allRecords]
